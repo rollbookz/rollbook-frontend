@@ -1,0 +1,63 @@
+"use client";
+/**
+ * Writes to the repo contract through the user's Freighter wallet. The
+ * contract's argument types are read from the deployed contract, so each call
+ * is encoded exactly as the contract declares.
+ */
+import { contract } from "@stellar/stellar-sdk";
+import { getAddress, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { NETWORK_PASSPHRASE, REPO_CONTRACT, RPC_URL } from "./config";
+
+export async function connectWallet(): Promise<string> {
+  const access = await requestAccess();
+  if (access.error) throw new Error(access.error.message ?? "Freighter refused access");
+  const { address, error } = await getAddress();
+  if (error) throw new Error(error.message ?? "could not read the wallet address");
+  return address;
+}
+
+type Call = (args: Record<string, unknown>) => Promise<contract.AssembledTransaction<unknown>>;
+let cached: { account: string; client: contract.Client } | undefined;
+
+async function client(account: string): Promise<contract.Client> {
+  if (!REPO_CONTRACT) throw new Error("NEXT_PUBLIC_REPO_CONTRACT is not set");
+  if (cached?.account === account) return cached.client;
+  const c = await contract.Client.from({
+    contractId: REPO_CONTRACT,
+    rpcUrl: RPC_URL,
+    networkPassphrase: NETWORK_PASSPHRASE,
+    publicKey: account,
+    signTransaction: async (xdr, opts) => {
+      const r = await signTransaction(xdr, { networkPassphrase: NETWORK_PASSPHRASE, address: account, ...opts });
+      if (r.error) throw new Error(r.error.message ?? "signing was refused");
+      return { signedTxXdr: r.signedTxXdr, signerAddress: r.signerAddress };
+    },
+  });
+  cached = { account, client: c };
+  return c;
+}
+
+const CONTRACT_ERROR = /Error\(Contract, #(\d+)\)/;
+
+/** Calls a contract method as `account`, signs in Freighter, and waits for the result. */
+export async function invoke(account: string, method: string, args: Record<string, unknown>): Promise<{ hash: string; result: unknown }> {
+  const c = await client(account);
+  const fn = (c as unknown as Record<string, Call>)[method];
+  if (!fn) throw new Error(`the contract has no method ${method}`);
+  const tx = await fn(args);
+  const sim = tx.simulation;
+  if (sim && "error" in sim) {
+    const code = CONTRACT_ERROR.exec(sim.error)?.[1];
+    const name = code ? c.spec.errorCases().find((e) => String(e.value) === code)?.name.toString() : undefined;
+    throw new Error(name ? `${method} was rejected by the contract: ${name}` : `${method} failed in simulation: ${sim.error}`);
+  }
+  const sent = await tx.signAndSend({ force: true });
+  const hash = sent.sendTransactionResponse?.hash ?? "";
+  const status = sent.getTransactionResponse?.status;
+  if (status !== "SUCCESS") throw new Error(`transaction ${hash} did not succeed (${status ?? "no status"})`);
+  const r = sent.result;
+  return { hash, result: r && typeof r === "object" && "unwrap" in r ? (r as { unwrap(): unknown }).unwrap() : r };
+}
+
+/** A unit enum variant as the SDK expects it. */
+export const variant = (tag: string) => ({ tag, values: undefined });

@@ -1,0 +1,41 @@
+/** 1234500n with 7 decimals -> "0.1234500" with thousands separators. */
+export function formatUnits(amount: bigint | string, decimals: number, places = decimals): string {
+  let v = typeof amount === "string" ? BigInt(amount) : amount;
+  const negative = v < 0n;
+  if (negative) v = -v;
+  if (places < decimals) v = v / 10n ** BigInt(decimals - places);
+  const d = places < decimals ? places : decimals;
+  const digits = v.toString().padStart(d + 1, "0");
+  const whole = digits.slice(0, digits.length - d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const frac = d > 0 ? `.${digits.slice(digits.length - d)}` : "";
+  return `${negative ? "-" : ""}${whole}${frac}`;
+}
+
+/** Decimal string typed by a user -> integer in smallest units. Throws on bad input. */
+export function parseUnits(text: string, decimals: number): bigint {
+  const m = /^(\d+)(?:\.(\d*))?$/.exec(text.trim());
+  if (!m) throw new Error(`"${text}" is not a positive number`);
+  const frac = m[2] ?? "";
+  if (frac.length > decimals) throw new Error(`at most ${decimals} decimal places`);
+  return BigInt(m[1]! + frac.padEnd(decimals, "0"));
+}
+
+export const bps = (v: number) => `${(v / 100).toFixed(2)}%`;
+export const shortAddr = (a: string) => `${a.slice(0, 5)}…${a.slice(-5)}`;
+export const when = (unix: number) => (unix ? new Date(unix * 1000).toISOString().replace("T", " ").slice(0, 19) + "Z" : "—");
+
+/** 18-decimal price -> "1.130987". */
+export function formatPrice(price: bigint | string, places = 6): string {
+  return formatUnits(BigInt(price) / 10n ** BigInt(18 - places), places);
+}
+
+export function hexToBytes(hex: string): Uint8Array {
+  if (!/^([0-9a-f]{2})+$/i.test(hex)) throw new Error("not hex");
+  return Uint8Array.from(hex.match(/../g)!.map((b) => parseInt(b, 16)));
+}
+
+export async function sha256Hex(bytes: ArrayBuffer | Uint8Array): Promise<string> {
+  const buf = bytes instanceof Uint8Array ? (bytes.buffer as ArrayBuffer).slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : bytes;
+  const d = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
