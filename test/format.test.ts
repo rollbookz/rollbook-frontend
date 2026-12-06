@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { formatPrice, formatUnits, hexToBytes, parseUnits, sha256Hex } from "../lib/format";
+import { confirmationBody, type TermsForm } from "../lib/terms";
+
+describe("units", () => {
+  it("formats with decimals and separators", () => {
+    expect(formatUnits(1_000_000_000_000n, 7)).toBe("100,000.0000000");
+    expect(formatUnits("1234500", 7, 2)).toBe("0.12");
+    expect(formatUnits(-5n, 7)).toBe("-0.0000005");
+  });
+  it("parses what a user types", () => {
+    expect(parseUnits("100000", 7)).toBe(1_000_000_000_000n);
+    expect(parseUnits("0.5", 7)).toBe(5_000_000n);
+    expect(() => parseUnits("1.12345678", 7)).toThrow();
+    expect(() => parseUnits("-1", 7)).toThrow();
+    expect(() => parseUnits("abc", 7)).toThrow();
+  });
+  it("formats an 18-decimal price", () => {
+    expect(formatPrice(113098692661279600n)).toBe("0.113098");
+  });
+});
+
+describe("hashing", () => {
+  it("sha256 matches the known vector for 'abc'", async () => {
+    expect(await sha256Hex(new TextEncoder().encode("abc"))).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+  it("hexToBytes round-trips", () => {
+    expect(Array.from(hexToBytes("00ff10"))).toEqual([0, 255, 16]);
+    expect(() => hexToBytes("zz")).toThrow();
+  });
+});
+
+describe("trade confirmation", () => {
+  const form: TermsForm = {
+    agreementId: "1", role: "seller", me: "GSELLER", counterparty: "GBUYER", kind: "Fixed", cashAsset: "CCASH", cashDecimals: 7,
+    purchasePrice: "50000", rateBps: "425", dayCount: "Act360", collateralAsset: "CCOLL", collateralDecimals: 7, collateralUnits: "52000",
+    marginMethod: "Haircut", marginBps: "200", minTransfer: "100", termSecs: "604800", noticeSecs: "86400", maxRolls: "0",
+    earlyTermination: true, expiresInSecs: "3600",
+  };
+  it("is sorted-key JSON in smallest units, so its hash is reproducible", () => {
+    const body = confirmationBody(form, 1_800_000_000);
+    const parsed = JSON.parse(body);
+    expect(Object.keys(parsed)).toEqual([...Object.keys(parsed)].sort());
+    expect(parsed.purchase_price).toBe("500000000000");
+    expect(parsed.seller).toBe("GSELLER");
+    expect(parsed.buyer).toBe("GBUYER");
+    expect(parsed.notice_secs).toBe(0);
+    expect(confirmationBody(form, 1_800_000_000)).toBe(body);
+  });
+  it("swaps parties when the proposer is the buyer", () => {
+    const parsed = JSON.parse(confirmationBody({ ...form, role: "buyer" }, 1));
+    expect(parsed.buyer).toBe("GSELLER");
+    expect(parsed.seller).toBe("GBUYER");
+  });
+});
