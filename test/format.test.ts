@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPrice, formatUnits, hexToBytes, parseUnits, sha256Hex } from "../lib/format";
-import { confirmationBody, type TermsForm } from "../lib/terms";
+import { buildTerms, confirmationBody, type TermsForm } from "../lib/terms";
 
 describe("units", () => {
   it("formats with decimals and separators", () => {
@@ -51,5 +51,25 @@ describe("trade confirmation", () => {
     const parsed = JSON.parse(confirmationBody({ ...form, role: "buyer" }, 1));
     expect(parsed.buyer).toBe("GSELLER");
     expect(parsed.seller).toBe("GBUYER");
+  });
+});
+
+describe("buildTerms", () => {
+  const form: TermsForm = {
+    agreementId: "1", role: "buyer", me: "GBUYER", counterparty: "GSELLER", kind: "Rolling", cashAsset: "CCASH", cashDecimals: 7,
+    purchasePrice: "100000", rateBps: "400", dayCount: "Act360", collateralAsset: "CCOLL", collateralDecimals: 7, collateralUnits: "103000",
+    marginMethod: "Haircut", marginBps: "200", minTransfer: "100", termSecs: "3600", noticeSecs: "0", maxRolls: "0",
+    earlyTermination: false, expiresInSecs: "3600",
+  };
+  it("returns contract-typed arguments without needing Node's Buffer in the browser", async () => {
+    const { terms, body, hash } = await buildTerms(form);
+    expect(terms.confirmation_hash).toBeInstanceOf(Uint8Array);
+    expect(terms.confirmation_hash).toHaveLength(32);
+    expect(Buffer.from(terms.confirmation_hash).toString("hex")).toBe(hash);
+    expect(hash).toBe(await sha256Hex(new TextEncoder().encode(body)));
+    expect(terms.purchase_price).toBe(1_000_000_000_000n);
+    expect(terms.kind).toEqual({ tag: "Rolling", values: undefined });
+    expect(terms.seller).toBe("GSELLER");
+    expect(terms.buyer).toBe("GBUYER");
   });
 });

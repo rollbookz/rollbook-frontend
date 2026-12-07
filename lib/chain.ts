@@ -59,5 +59,4 @@ export async function invoke(account: string, method: string, args: Record<strin
   return { hash, result: r && typeof r === "object" && "unwrap" in r ? (r as { unwrap(): unknown }).unwrap() : r };
 }
 
-/** A unit enum variant as the SDK expects it. */
-export const variant = (tag: string) => ({ tag, values: undefined });
+export { variant } from "./variant";

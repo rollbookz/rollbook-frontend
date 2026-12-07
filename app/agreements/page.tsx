@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Status, StatusPill, useAction, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
 import { api } from "@/lib/api";
-import { invoke, variant } from "@/lib/chain";
+import { invoke } from "@/lib/chain";
+import { variant } from "@/lib/variant";
 import { API_URL } from "@/lib/config";
 import { hexToBytes, sha256Hex, shortAddr, when } from "@/lib/format";
 
@@ -37,7 +38,7 @@ export default function Agreements() {
     await run(() => invoke(account, "propose_agreement", {
       proposer: account, counterparty,
       terms: {
-        kind: variant(kind), document_hash: Buffer.from(hexToBytes(hash)),
+        kind: variant(kind), document_hash: hexToBytes(hash),
         margin_deadline_secs: BigInt(margin), repurchase_grace_secs: BigInt(grace),
       },
     }), "Agreement proposal");

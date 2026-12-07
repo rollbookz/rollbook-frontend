@@ -1,5 +1,5 @@
 import { hexToBytes, parseUnits, sha256Hex } from "./format";
-import { variant } from "./chain";
+import { variant } from "./variant";
 
 export interface TermsForm {
   agreementId: string;
@@ -79,7 +79,7 @@ export async function buildTerms(f: TermsForm) {
     notice_secs: BigInt(t.notice_secs as number),
     max_rolls: t.max_rolls,
     early_termination: t.early_termination,
-    confirmation_hash: Buffer.from(hexToBytes(hash)),
+    confirmation_hash: hexToBytes(hash),
     expires_at: BigInt(expiresAt),
   };
   return { terms, body, hash };
