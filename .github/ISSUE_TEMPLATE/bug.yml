@@ -1,0 +1,28 @@
+name: Bug report
+description: A page shows something wrong, or a flow fails or behaves differently from the docs
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The page, what you clicked, and what you saw. Include the error text or a screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Steps from a fresh page load. Add the repo or agreement id and any testnet transaction hash.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, Freighter version and network
