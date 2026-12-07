@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SystemStatus } from "@/components/SystemStatus";
-import { WalletButton, WalletProvider } from "@/components/Wallet";
+import { NetworkWarning, WalletButton, WalletProvider } from "@/components/Wallet";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -27,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <WalletButton />
             </div>
           </header>
+          <NetworkWarning />
           {children}
           <footer className="footer">
             <div className="wrap">

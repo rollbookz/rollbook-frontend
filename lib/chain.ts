@@ -5,8 +5,9 @@
  * is encoded exactly as the contract declares.
  */
 import { contract } from "@stellar/stellar-sdk";
-import { getAddress, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { getAddress, getNetworkDetails, requestAccess, signTransaction } from "@stellar/freighter-api";
 import { NETWORK_PASSPHRASE, REPO_CONTRACT, RPC_URL } from "./config";
+import { networkMismatch } from "./network";
 
 export async function connectWallet(): Promise<string> {
   const access = await requestAccess();
@@ -14,6 +15,17 @@ export async function connectWallet(): Promise<string> {
   const { address, error } = await getAddress();
   if (error) throw new Error(error.message ?? "could not read the wallet address");
   return address;
+}
+
+/**
+ * The network passphrase Freighter is set to, or null if Freighter does not
+ * answer (not installed, or locked). Without the extension the request can
+ * hang, hence the timeout.
+ */
+export async function walletPassphrase(timeoutMs = 3000): Promise<string | null> {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+  const read = getNetworkDetails().then((d) => (d.error ? null : d.networkPassphrase), () => null);
+  return Promise.race([read, timeout]);
 }
 
 type Call = (args: Record<string, unknown>) => Promise<contract.AssembledTransaction<unknown>>;
@@ -65,6 +77,10 @@ export async function readContract(method: string, args: Record<string, unknown>
 
 /** Calls a contract method as `account`, signs in Freighter, and waits for the result. */
 export async function invoke(account: string, method: string, args: Record<string, unknown>): Promise<{ hash: string; result: unknown }> {
+  // Refuse before building anything if the wallet is on another network.
+  const passphrase = await walletPassphrase();
+  const mismatch = passphrase === null ? null : networkMismatch(passphrase, NETWORK_PASSPHRASE);
+  if (mismatch) throw new Error(mismatch);
   const c = await client(account);
   const fn = (c as unknown as Record<string, Call>)[method];
   if (!fn) throw new Error(`the contract has no method ${method}`);
