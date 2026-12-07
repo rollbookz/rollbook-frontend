@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { ProposeForm } from "@/components/ProposeForm";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
@@ -8,13 +9,22 @@ import { bps, formatUnits, shortAddr, when } from "@/lib/format";
 
 export default function Desk() {
   const { account } = useWallet();
+  const [tab, setTab] = useState<"open" | "proposed" | "closed" | "all">("open");
   const repos = useApi(() => api<{ repos: RepoView[] }>(`/repos${account ? `?account=${account}` : ""}`), [account]);
+
+  const wanted = { open: ["Active"], proposed: ["Proposed"], closed: ["Closed", "Cancelled", "Defaulted"], all: null }[tab];
+  const shown = repos.data?.repos.filter((r) => !wanted || wanted.includes(r.repo.status));
 
   return (
     <main>
       <div className="wrap">
         <h1>Desk</h1>
         <p className="muted">{account ? `Positions for ${shortAddr(account)}` : "All positions. Connect Freighter to see yours and to trade."}</p>
+        <div className="tabs">
+          {(["open", "proposed", "closed", "all"] as const).map((t) => (
+            <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}</button>
+          ))}
+        </div>
         <Status error={repos.error} loading={repos.loading && !repos.data} />
         <div className="table-wrap">
           <table>
@@ -22,7 +32,7 @@ export default function Desk() {
               <tr><th>#</th><th>Type</th><th>Status</th><th>Role</th><th className="num">Cash</th><th className="num">Collateral</th><th>Rate</th><th>Repurchase date</th><th>Margin call</th></tr>
             </thead>
             <tbody>
-              {repos.data?.repos.map(({ repo: r, margin_call, cash_asset_info: c, collateral_asset_info: k }) => (
+              {shown?.map(({ repo: r, margin_call, cash_asset_info: c, collateral_asset_info: k }) => (
                 <tr key={r.id}>
                   <td><Link href={`/repos/${r.id}`}>{r.id}</Link></td>
                   <td>{r.kind}</td>
@@ -35,7 +45,7 @@ export default function Desk() {
                   <td>{margin_call ? <span className="pill bad">due {when(margin_call.deadline)}</span> : <span className="muted">none</span>}</td>
                 </tr>
               ))}
-              {repos.data?.repos.length === 0 && <tr><td colSpan={9} className="muted">No positions yet.</td></tr>}
+              {shown?.length === 0 && <tr><td colSpan={9} className="muted">Nothing in this view.</td></tr>}
             </tbody>
           </table>
         </div>
