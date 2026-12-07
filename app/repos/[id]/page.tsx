@@ -1,6 +1,7 @@
 "use client";
 import { use } from "react";
 import { RepoActions } from "@/components/RepoActions";
+import { Timeline } from "@/components/Timeline";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatPrice, formatUnits, shortAddr, when } from "@/lib/format";
@@ -68,6 +69,9 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
             <dt>Confirmation SHA-256</dt><dd className="mono">{r.confirmation_hash} {v.confirmation ? <span className="pill ok">verified copy stored</span> : <span className="pill warn">no copy stored</span>}</dd>
           </dl>
         </div>
+
+        <h2 style={{ marginTop: "2rem" }}>History</h2>
+        <Timeline repoId={r.id} refreshKey={`${r.status}${r.roll_count}${r.collateral_units}${v.margin_call?.issued_at ?? 0}`} />
 
         {v.close_out && (
           <>
