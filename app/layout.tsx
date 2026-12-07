@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SystemStatus } from "@/components/SystemStatus";
 import { WalletButton, WalletProvider } from "@/components/Wallet";
 import "./globals.css";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <footer className="footer">
             <div className="wrap">
               Rollbook is open source (Apache-2.0). Testnet only: TESTUSD, TESTMMF and TESTRWA are test assets with no value and no underlying fund.
+              <SystemStatus />
             </div>
           </footer>
         </WalletProvider>

@@ -89,3 +89,7 @@ pre.body { white-space: pre-wrap; font-family: var(--mono); font-size: 0.8rem; b
 .tabs { display: flex; gap: 0.4rem; margin: 0.75rem 0; flex-wrap: wrap; }
 .tabs button { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.2rem 0.8rem; cursor: pointer; font: inherit; font-size: 0.85rem; }
 .tabs button.on { color: var(--ink); border-color: var(--brass); }
+
+/* Footer status line: backend sync and contract versions. */
+.status-line { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; margin-top: 0.6rem; font-size: 0.78rem; color: var(--muted); }
+.status-line .bad { color: var(--bad); }
