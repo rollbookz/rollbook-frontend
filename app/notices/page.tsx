@@ -1,11 +1,35 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Status, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
 import { api } from "@/lib/api";
+import { noticeHash } from "@/lib/canonical";
 
-interface Notice { id: string; kind: string; repo_id: number | null; agreement_id: number | null; body_text: string; sha256: string; created_at: string }
+interface Notice {
+  id: string; kind: string; repo_id: number | null; agreement_id: number | null;
+  payload: Record<string, unknown>; body_text: string; sha256: string; created_at: string;
+}
+
+/**
+ * Recomputes the notice's SHA-256 from its payload in the browser and
+ * compares it with the hash the notice states. A mismatch means the payload
+ * or the hash was changed after issue.
+ */
+function HashCheck({ notice }: { notice: Notice }) {
+  const [ok, setOk] = useState<boolean>();
+  useEffect(() => {
+    let live = true;
+    noticeHash(notice.payload).then((h) => live && setOk(h === notice.sha256), () => live && setOk(false));
+    return () => {
+      live = false;
+    };
+  }, [notice.payload, notice.sha256]);
+  if (ok === undefined) return null;
+  return ok
+    ? <span className="pill ok" title={`SHA-256 ${notice.sha256}, recomputed in your browser`}>hash verified</span>
+    : <span className="pill bad" title={`stated ${notice.sha256}`}>hash does not match payload</span>;
+}
 
 export default function Notices() {
   const { account } = useWallet();
@@ -24,6 +48,7 @@ export default function Notices() {
             <div className="label">{n.kind.replaceAll("_", " ")} · {new Date(n.created_at).toISOString().slice(0, 19).replace("T", " ")}Z</div>
             <h3 style={{ color: "var(--ink)" }}>{n.body_text.split("\n")[0]}</h3>
             <div className="actions" style={{ marginTop: 0 }}>
+              <HashCheck notice={n} />
               {n.repo_id !== null && <Link href={`/repos/${n.repo_id}`}>Repo #{n.repo_id}</Link>}
               <button className="btn small ghost" onClick={() => setOpen(open === n.id ? undefined : n.id)}>{open === n.id ? "Hide" : "Read notice"}</button>
             </div>
