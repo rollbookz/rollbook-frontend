@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, formatUnits, hexToBytes, parseUnits, sha256Hex } from "../lib/format";
+import { bytesToHex, formatPrice, formatUnits, hexToBytes, parseUnits, sha256Hex } from "../lib/format";
 import { buildTerms, confirmationBody, type TermsForm } from "../lib/terms";
 
 describe("units", () => {
@@ -71,5 +71,12 @@ describe("buildTerms", () => {
     expect(terms.kind).toEqual({ tag: "Rolling", values: undefined });
     expect(terms.seller).toBe("GSELLER");
     expect(terms.buyer).toBe("GBUYER");
+  });
+});
+
+describe("bytesToHex", () => {
+  it("round-trips with hexToBytes, keeping leading zeros", () => {
+    const hex = "00ff0a" + "ab".repeat(29);
+    expect(bytesToHex(hexToBytes(hex))).toBe(hex);
   });
 });

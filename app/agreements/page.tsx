@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Status, StatusPill, useAction, useApi } from "@/components/ui";
+import { VerifyCopy } from "@/components/VerifyCopy";
 import { useWallet } from "@/components/Wallet";
 import { api } from "@/lib/api";
 import { invoke } from "@/lib/chain";
@@ -81,6 +82,7 @@ export default function Agreements() {
                 {a.status !== "Terminated" && (account === a.party_a || account === a.party_b) && (
                   <button className="btn small ghost" disabled={busy} onClick={() => run(() => invoke(account, "terminate_agreement", { caller: account, id: BigInt(a.id) }), "Termination")}>Terminate</button>
                 )}
+                <VerifyCopy agreementId={a.id} />
                 <label className="btn small ghost" style={{ cursor: "pointer" }}>
                   Register document…
                   <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(a.id, f).catch((err) => alert(err.message)); }} />

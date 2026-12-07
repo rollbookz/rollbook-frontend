@@ -39,6 +39,30 @@ async function client(account: string): Promise<contract.Client> {
 
 const CONTRACT_ERROR = /Error\(Contract, #(\d+)\)/;
 
+// A client with no account, for reads. Reads are simulated: no wallet, no fee.
+let reader: Promise<contract.Client> | undefined;
+
+/**
+ * Reads a view straight from the repo contract through RPC, without going
+ * through the backend. Used where the desk should not have to trust the
+ * backend's copy, such as checking a document hash.
+ */
+export async function readContract(method: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  if (!REPO_CONTRACT) throw new Error("NEXT_PUBLIC_REPO_CONTRACT is not set");
+  reader ??= contract.Client.from({ contractId: REPO_CONTRACT, rpcUrl: RPC_URL, networkPassphrase: NETWORK_PASSPHRASE });
+  const c = await reader.catch((e) => {
+    reader = undefined;
+    throw e;
+  });
+  const fn = (c as unknown as Record<string, Call>)[method];
+  if (!fn) throw new Error(`the contract has no method ${method}`);
+  const tx = await fn(args);
+  const sim = tx.simulation;
+  if (sim && "error" in sim) throw new Error(`${method} failed: ${sim.error}`);
+  const r = tx.result;
+  return r && typeof r === "object" && "unwrap" in r ? (r as { unwrap(): unknown }).unwrap() : r;
+}
+
 /** Calls a contract method as `account`, signs in Freighter, and waits for the result. */
 export async function invoke(account: string, method: string, args: Record<string, unknown>): Promise<{ hash: string; result: unknown }> {
   const c = await client(account);
