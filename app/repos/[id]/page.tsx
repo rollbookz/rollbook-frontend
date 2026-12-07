@@ -1,5 +1,6 @@
 "use client";
 import { use } from "react";
+import { ExposureChart } from "@/components/ExposureChart";
 import { RepoActions } from "@/components/RepoActions";
 import { Timeline } from "@/components/Timeline";
 import { Status, StatusPill, useApi } from "@/components/ui";
@@ -50,6 +51,8 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
         {v.substitution && (
           <div className="notice">Substitution pending: {formatUnits(v.substitution.new_units, k.decimals)} of {shortAddr(v.substitution.new_asset)} at {bps(v.substitution.new_margin_bps)} margin.</div>
         )}
+
+        {r.status === "Active" && <ExposureChart repoId={r.id} decimals={c.decimals} symbol={c.symbol} />}
 
         <h2>Actions</h2>
         <RepoActions view={v} defaultReason={e?.default_reason ?? "None"} onDone={() => { void view.reload(); void live.reload(); }} />
