@@ -3,6 +3,7 @@ import { use } from "react";
 import { ExposureChart } from "@/components/ExposureChart";
 import { RepoActions } from "@/components/RepoActions";
 import { Timeline } from "@/components/Timeline";
+import { Countdown } from "@/components/Countdown";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatPrice, formatUnits, shortAddr, when } from "@/lib/format";
@@ -45,7 +46,7 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
         {e && e.default_reason !== "None" && <div className="notice bad">Event of Default available to the buyer: {e.default_reason}</div>}
         {v.margin_call && (
           <div className="notice bad">
-            Margin call of {cash(v.margin_call.amount)} due {when(v.margin_call.deadline)} (covered {cash(v.margin_call.covered)}).
+            Margin call of {cash(v.margin_call.amount)} due {when(v.margin_call.deadline)}, <Countdown deadline={v.margin_call.deadline} /> (covered {cash(v.margin_call.covered)}).
           </div>
         )}
         {v.substitution && (

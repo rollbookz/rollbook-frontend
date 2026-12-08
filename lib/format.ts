@@ -24,6 +24,22 @@ export const bps = (v: number) => `${(v / 100).toFixed(2)}%`;
 export const shortAddr = (a: string) => `${a.slice(0, 5)}…${a.slice(-5)}`;
 export const when = (unix: number) => (unix ? new Date(unix * 1000).toISOString().replace("T", " ").slice(0, 19) + "Z" : "—");
 
+/**
+ * Time to a deadline in the two largest units: "2h 13m left", "45s left",
+ * "overdue by 5m". Both times are Unix seconds. A deadline that has just
+ * passed reads "overdue by 0s", never "0s left".
+ */
+export function countdown(deadline: number, now: number): string {
+  const diff = deadline - now;
+  const secs = Math.abs(diff);
+  const d = Math.floor(secs / 86_400);
+  const h = Math.floor((secs % 86_400) / 3_600);
+  const m = Math.floor((secs % 3_600) / 60);
+  const s = secs % 60;
+  const span = d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m` : `${s}s`;
+  return diff > 0 ? `${span} left` : `overdue by ${span}`;
+}
+
 /** 18-decimal price -> "1.130987". */
 export function formatPrice(price: bigint | string, places = 6): string {
   return formatUnits(BigInt(price) / 10n ** BigInt(18 - places), places);

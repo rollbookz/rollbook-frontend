@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytesToHex, formatPrice, formatUnits, hexToBytes, parseUnits, sha256Hex } from "../lib/format";
+import { bytesToHex, countdown, formatPrice, formatUnits, hexToBytes, parseUnits, sha256Hex } from "../lib/format";
 import { buildTerms, confirmationBody, type TermsForm } from "../lib/terms";
 
 describe("units", () => {
@@ -78,5 +78,20 @@ describe("bytesToHex", () => {
   it("round-trips with hexToBytes, keeping leading zeros", () => {
     const hex = "00ff0a" + "ab".repeat(29);
     expect(bytesToHex(hexToBytes(hex))).toBe(hex);
+  });
+});
+
+describe("countdown", () => {
+  const now = 1_800_000_000;
+  it("shows the two largest units of time left", () => {
+    expect(countdown(now + 45, now)).toBe("45s left");
+    expect(countdown(now + 5 * 60 + 20, now)).toBe("5m left");
+    expect(countdown(now + 2 * 3600 + 13 * 60 + 59, now)).toBe("2h 13m left");
+    expect(countdown(now + 86_400 + 3 * 3600 + 600, now)).toBe("1d 3h left");
+  });
+  it("reads overdue from the deadline onwards", () => {
+    expect(countdown(now, now)).toBe("overdue by 0s");
+    expect(countdown(now - 5 * 60, now)).toBe("overdue by 5m");
+    expect(countdown(now - 3 * 3600 - 59, now)).toBe("overdue by 3h 0m");
   });
 });
