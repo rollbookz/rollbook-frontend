@@ -18,6 +18,8 @@ It reads positions, valuations and notices from [rollbook-backend](https://githu
 
 When you propose a repo, the form builds the trade confirmation (the exact terms as sorted-key JSON), hashes it with SHA-256, puts the hash on chain as `confirmation_hash`, and sends the same bytes to the backend, which stores them only if they hash to the on-chain value. Executed agreements are hashed in your browser and never uploaded by the propose form.
 
+See [docs/trust-model.md](docs/trust-model.md) for what the desk verifies itself and what it takes from the backend.
+
 ## Run it
 
 Requires Node 22 and a running rollbook-backend.
