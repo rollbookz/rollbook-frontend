@@ -27,6 +27,8 @@ export default function Agreements() {
   const [grace, setGrace] = useState("1800");
   const [file, setFile] = useState<File | null>(null);
   const [hash, setHash] = useState("");
+  // The outcome of the last document registration, shown on that agreement's card.
+  const [registration, setRegistration] = useState<{ id: number; ok: boolean; text: string }>();
 
   async function onFile(f: File | null) {
     setFile(f);
@@ -45,12 +47,22 @@ export default function Agreements() {
     }), "Agreement proposal");
   }
 
+  async function register(id: number, f: File) {
+    setRegistration(undefined);
+    try {
+      await upload(id, f);
+      setRegistration({ id, ok: true, text: `${f.name} hashes to the signed value and is now registered.` });
+    } catch (e) {
+      setRegistration({ id, ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
   async function upload(id: number, f: File) {
     const res = await fetch(`${API_URL}/v1/agreements/${id}/document?filename=${encodeURIComponent(f.name)}`, {
       method: "POST", headers: { "content-type": "application/octet-stream" }, body: f,
     });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? `the backend answered HTTP ${res.status}`);
     void list.reload();
   }
 
@@ -85,9 +97,10 @@ export default function Agreements() {
                 <VerifyCopy agreementId={a.id} />
                 <label className="btn small ghost" style={{ cursor: "pointer" }}>
                   Register document…
-                  <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(a.id, f).catch((err) => alert(err.message)); }} />
+                  <input type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void register(a.id, f); e.target.value = ""; }} />
                 </label>
               </div>
+              {registration?.id === a.id && <div className={`notice ${registration.ok ? "ok" : "bad"}`} style={{ marginTop: "0.8rem" }}>{registration.text}</div>}
             </div>
           ))}
           {list.data?.agreements.length === 0 && <p className="muted">No agreements yet.</p>}
