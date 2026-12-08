@@ -6,7 +6,11 @@ import { NetworkWarning, WalletButton, WalletProvider } from "@/components/Walle
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Rollbook: open repo and collateral engine for tokenized funds on Stellar",
+  // Pages set their own title; the template adds the product name.
+  title: {
+    default: "Rollbook: open repo and collateral engine for tokenized funds on Stellar",
+    template: "%s · Rollbook",
+  },
   description: "Propose and accept repos, track positions, exposure and margin. Testnet.",
 };
 
