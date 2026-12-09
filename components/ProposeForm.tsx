@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
-import { api, type AssetInfo } from "@/lib/api";
+import { api, postBytes, type AssetInfo } from "@/lib/api";
 import { invoke } from "@/lib/chain";
-import { API_URL } from "@/lib/config";
 import { buildTerms, type TermsForm } from "@/lib/terms";
 import { useApi, useAction, Status } from "./ui";
 import { useWallet } from "./Wallet";
@@ -24,6 +23,8 @@ export function ProposeForm({ onDone }: { onDone: () => void }) {
     maxRolls: "0", earlyTermination: false, expiresInSecs: "3600",
   });
   const { busy, run, feedback } = useAction(onDone);
+  // Set when the proposal succeeded but the backend would not store its confirmation.
+  const [lostCopy, setLostCopy] = useState<{ reason: string; body: string }>();
   const set = <K extends keyof TermsForm>(k: K, v: TermsForm[K]) => setF((p) => ({ ...p, [k]: v }));
 
   const cash = assets.data?.assets.filter((a) => a.cash) ?? [];
@@ -47,9 +48,11 @@ export function ProposeForm({ onDone }: { onDone: () => void }) {
       const { terms, body } = await buildTerms({ ...f, me: account });
       const sent = await invoke(account, "propose_repo", { proposer: account, terms });
       // Keep the confirmation the hash covers, so either party can verify it.
-      await fetch(`${API_URL}/v1/repos/${sent.result}/confirmation`, {
-        method: "POST", headers: { "content-type": "application/octet-stream" }, body,
-      }).catch(() => undefined);
+      // The proposal is already on chain, so a refused copy is a warning, not a failure.
+      setLostCopy(undefined);
+      await postBytes(`/repos/${sent.result}/confirmation`, body).catch((e) =>
+        setLostCopy({ reason: e instanceof Error ? e.message : String(e), body }),
+      );
       return sent;
     }, "Proposal");
   }
@@ -149,6 +152,13 @@ export function ProposeForm({ onDone }: { onDone: () => void }) {
       </p>
       <div><button className="btn" disabled={busy}>{account ? (busy ? "Waiting for Freighter…" : "Propose repo") : "Connect Freighter"}</button></div>
       {feedback}
+      {lostCopy && (
+        <div className="notice bad">
+          The proposal is on chain, but the backend did not store the trade confirmation: {lostCopy.reason}.
+          Keep the text below. Its SHA-256 is the on-chain confirmation hash, and you will need these exact bytes to prove the terms.
+          <pre className="body">{lostCopy.body}</pre>
+        </div>
+      )}
     </form>
   );
 }

@@ -2,12 +2,28 @@ import { API_URL } from "./config";
 
 export interface AssetInfo { contract_id: string; symbol: string; name: string; decimals: number }
 
+/** What a person should read for a failed backend response. */
+export function failureMessage(status: number, body: { error?: string; retry_after_secs?: number }): string {
+  if (status === 429) return `Too many requests. Try again in ${body.retry_after_secs ?? "a few"} seconds.`;
+  return body.error ?? `the backend answered HTTP ${status}`;
+}
+
 /** GET from the backend. Throws with the backend's error message. */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}/v1${path}`, { cache: "no-store", ...init });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+  if (!res.ok) throw new Error(failureMessage(res.status, body));
   return body as T;
+}
+
+/**
+ * POSTs raw bytes (an agreement document or a trade confirmation) to the
+ * backend, which hashes exactly these bytes. Throws with a readable message
+ * when the backend refuses them.
+ */
+export async function postBytes<T = unknown>(path: string, body: BodyInit, query?: Record<string, string>): Promise<T> {
+  const qs = query ? `?${new URLSearchParams(query)}` : "";
+  return api<T>(`${path}${qs}`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body });
 }
 
 export interface RepoView {

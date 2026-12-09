@@ -3,10 +3,9 @@ import { useState } from "react";
 import { Status, StatusPill, useAction, useApi } from "@/components/ui";
 import { VerifyCopy } from "@/components/VerifyCopy";
 import { useWallet } from "@/components/Wallet";
-import { api } from "@/lib/api";
+import { api, postBytes } from "@/lib/api";
 import { invoke } from "@/lib/chain";
 import { variant } from "@/lib/variant";
-import { API_URL } from "@/lib/config";
 import { hexToBytes, sha256Hex, shortAddr, when } from "@/lib/format";
 
 interface Doc { location: string; size_bytes: number; verified_at: string }
@@ -58,11 +57,7 @@ export default function Agreements() {
   }
 
   async function upload(id: number, f: File) {
-    const res = await fetch(`${API_URL}/v1/agreements/${id}/document?filename=${encodeURIComponent(f.name)}`, {
-      method: "POST", headers: { "content-type": "application/octet-stream" }, body: f,
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? `the backend answered HTTP ${res.status}`);
+    await postBytes(`/agreements/${id}/document`, f, { filename: f.name });
     void list.reload();
   }
 
