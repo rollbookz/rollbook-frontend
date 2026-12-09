@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Countdown } from "@/components/Countdown";
 import { ProposeForm } from "@/components/ProposeForm";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
@@ -12,8 +13,9 @@ export default function Desk() {
   const [tab, setTab] = useState<"open" | "proposed" | "closed" | "all">("open");
   const repos = useApi(() => api<{ repos: RepoView[] }>(`/repos${account ? `?account=${account}` : ""}`), [account]);
 
-  const wanted = { open: ["Active"], proposed: ["Proposed"], closed: ["Closed", "Cancelled", "Defaulted"], all: null }[tab];
-  const shown = repos.data?.repos.filter((r) => !wanted || wanted.includes(r.repo.status));
+  const statuses = { open: ["Active"], proposed: ["Proposed"], closed: ["Closed", "Cancelled", "Defaulted"], all: null };
+  const inTab = (t: keyof typeof statuses) => repos.data?.repos.filter((r) => !statuses[t] || statuses[t].includes(r.repo.status));
+  const shown = inTab(tab);
 
   return (
     <main>
@@ -22,7 +24,7 @@ export default function Desk() {
         <p className="muted">{account ? `Positions for ${shortAddr(account)}` : "All positions. Connect Freighter to see yours and to trade."}</p>
         <div className="tabs">
           {(["open", "proposed", "closed", "all"] as const).map((t) => (
-            <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}</button>
+            <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}{repos.data && <span className="muted"> {inTab(t)!.length}</span>}</button>
           ))}
         </div>
         <Status error={repos.error} loading={repos.loading && !repos.data} />
@@ -42,7 +44,7 @@ export default function Desk() {
                   <td className="num">{formatUnits(r.collateral_units, k.decimals, 2)} {k.symbol}</td>
                   <td>{bps(r.rate_bps)}</td>
                   <td className="mono">{r.maturity ? when(r.maturity) : "open"}</td>
-                  <td>{margin_call ? <span className="pill bad">due {when(margin_call.deadline)}</span> : <span className="muted">none</span>}</td>
+                  <td>{margin_call ? <span className="pill bad" title={`due ${when(margin_call.deadline)}`}><Countdown deadline={margin_call.deadline} /></span> : <span className="muted">none</span>}</td>
                 </tr>
               ))}
               {shown?.length === 0 && <tr><td colSpan={9} className="muted">Nothing in this view.</td></tr>}
