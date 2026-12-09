@@ -1,9 +1,10 @@
 "use client";
+import { Address } from "@/components/Address";
 import Link from "next/link";
 import { Status, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
 import { api, type AssetInfo } from "@/lib/api";
-import { formatUnits, shortAddr } from "@/lib/format";
+import { formatUnits } from "@/lib/format";
 
 interface Net { agreement_id: number; party_a: string; party_b: string; currency: string; party_a_exposure: string; party_b_exposure: string; net: string; repo_ids: number[] }
 interface Position { repo: Record<string, any>; valuation: Record<string, string>; currency: string }
@@ -31,7 +32,7 @@ export default function Exposure() {
           <tbody>
             {data.data?.net.map((n) => (
               <tr key={`${n.agreement_id}${n.currency}`}>
-                <td>#{n.agreement_id}</td><td className="mono">{shortAddr(n.party_a)} / {shortAddr(n.party_b)}</td><td>{n.currency}</td>
+                <td>#{n.agreement_id}</td><td className="mono"><Address value={n.party_a} /> / <Address value={n.party_b} /></td><td>{n.currency}</td>
                 <td className="num">{formatUnits(n.party_a_exposure, 7, 2)}</td><td className="num">{formatUnits(n.party_b_exposure, 7, 2)}</td>
                 <td className="num" style={{ color: BigInt(n.net) > 0n ? "var(--warn)" : "var(--ok)" }}>{formatUnits(n.net, 7, 2)}</td>
               </tr>

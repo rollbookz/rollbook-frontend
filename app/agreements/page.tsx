@@ -1,4 +1,5 @@
 "use client";
+import { Address } from "@/components/Address";
 import { useState } from "react";
 import { Status, StatusPill, useAction, useApi } from "@/components/ui";
 import { VerifyCopy } from "@/components/VerifyCopy";
@@ -6,7 +7,7 @@ import { useWallet } from "@/components/Wallet";
 import { api, postBytes } from "@/lib/api";
 import { invoke } from "@/lib/chain";
 import { variant } from "@/lib/variant";
-import { hexToBytes, sha256Hex, shortAddr, when } from "@/lib/format";
+import { hexToBytes, sha256Hex, when } from "@/lib/format";
 
 interface Doc { location: string; size_bytes: number; verified_at: string }
 interface Agreement {
@@ -74,7 +75,7 @@ export default function Agreements() {
             <div className="card" key={a.id}>
               <h3>#{a.id} {a.terms.kind === "Gmra2011" ? "ICMA/SIFMA GMRA 2011" : "SIFMA MRA 1996"} <StatusPill value={a.status} /></h3>
               <dl className="kv">
-                <dt>Parties</dt><dd className="mono">{shortAddr(a.party_a)} ↔ {shortAddr(a.party_b)}</dd>
+                <dt>Parties</dt><dd className="mono"><Address value={a.party_a} /> ↔ <Address value={a.party_b} /></dd>
                 <dt>Document SHA-256</dt><dd className="mono">{a.terms.document_hash}</dd>
                 <dt>Margin deadline</dt><dd>{a.terms.margin_deadline_secs} s</dd>
                 <dt>Repurchase grace</dt><dd>{a.terms.repurchase_grace_secs} s</dd>

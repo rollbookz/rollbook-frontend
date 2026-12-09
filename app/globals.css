@@ -96,3 +96,7 @@ pre.body { white-space: pre-wrap; font-family: var(--mono); font-size: 0.8rem; b
 
 /* Shown while Freighter is on another network. */
 .network-warning { background: color-mix(in srgb, var(--bad) 14%, transparent); border-bottom: 1px solid var(--bad); color: var(--ink); font-size: 0.9rem; padding: 0.6rem 0; }
+
+/* A value that copies itself when clicked: addresses, hashes. */
+button.copy { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: copy; border-bottom: 1px dotted var(--muted); }
+button.copy:hover { color: var(--brass); border-bottom-color: var(--brass); }

@@ -1,4 +1,5 @@
 "use client";
+import { Address } from "@/components/Address";
 import { use } from "react";
 import { ExposureChart } from "@/components/ExposureChart";
 import { RepoActions } from "@/components/RepoActions";
@@ -7,7 +8,7 @@ import { RepoNotices } from "@/components/RepoNotices";
 import { Countdown } from "@/components/Countdown";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { api, type RepoView } from "@/lib/api";
-import { bps, formatPrice, formatUnits, shortAddr, when } from "@/lib/format";
+import { bps, formatPrice, formatUnits, when } from "@/lib/format";
 
 interface Exposure {
   exposure: Record<string, string | number>;
@@ -51,7 +52,7 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
           </div>
         )}
         {v.substitution && (
-          <div className="notice">Substitution pending: {formatUnits(v.substitution.new_units, k.decimals)} of {shortAddr(v.substitution.new_asset)} at {bps(v.substitution.new_margin_bps)} margin.</div>
+          <div className="notice">Substitution pending: {formatUnits(v.substitution.new_units, k.decimals)} of <Address value={v.substitution.new_asset} /> at {bps(v.substitution.new_margin_bps)} margin.</div>
         )}
 
         {r.status === "Active" && <ExposureChart repoId={r.id} decimals={c.decimals} symbol={c.symbol} />}

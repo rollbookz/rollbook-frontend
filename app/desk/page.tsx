@@ -1,4 +1,5 @@
 "use client";
+import { Address } from "@/components/Address";
 import Link from "next/link";
 import { useState } from "react";
 import { Countdown } from "@/components/Countdown";
@@ -39,7 +40,7 @@ export default function Desk() {
                   <td><Link href={`/repos/${r.id}`}>{r.id}</Link></td>
                   <td>{r.kind}</td>
                   <td><StatusPill value={r.status} /></td>
-                  <td>{account === r.seller ? "Seller" : account === r.buyer ? "Buyer" : <span className="muted">{shortAddr(r.seller)} / {shortAddr(r.buyer)}</span>}</td>
+                  <td>{account === r.seller ? "Seller" : account === r.buyer ? "Buyer" : <span className="muted"><Address value={r.seller} /> / <Address value={r.buyer} /></span>}</td>
                   <td className="num">{formatUnits(r.principal, c.decimals, 2)} {c.symbol}</td>
                   <td className="num">{formatUnits(r.collateral_units, k.decimals, 2)} {k.symbol}</td>
                   <td>{bps(r.rate_bps)}</td>
