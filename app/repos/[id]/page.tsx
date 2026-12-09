@@ -3,6 +3,7 @@ import { use } from "react";
 import { ExposureChart } from "@/components/ExposureChart";
 import { RepoActions } from "@/components/RepoActions";
 import { Timeline } from "@/components/Timeline";
+import { RepoNotices } from "@/components/RepoNotices";
 import { Countdown } from "@/components/Countdown";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { api, type RepoView } from "@/lib/api";
@@ -76,6 +77,9 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
 
         <h2 style={{ marginTop: "2rem" }}>History</h2>
         <Timeline repoId={r.id} refreshKey={`${r.status}${r.roll_count}${r.collateral_units}${v.margin_call?.issued_at ?? 0}`} />
+
+        <h2 style={{ marginTop: "2rem" }}>Notices</h2>
+        <RepoNotices repoId={r.id} refreshKey={`${r.status}${v.margin_call?.issued_at ?? 0}`} />
 
         {v.close_out && (
           <>
