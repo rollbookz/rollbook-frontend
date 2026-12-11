@@ -81,7 +81,8 @@ export default function Agreements() {
                 <dt>Repurchase grace</dt><dd>{a.terms.repurchase_grace_secs} s</dd>
                 <dt>Signed</dt><dd>{a.signed_at ? when(a.signed_at) : "not yet"}</dd>
                 <dt>Registered document</dt>
-                <dd>{a.document ? <>{a.document_verified && <span className="pill ok">hash verified</span>} <span className="mono">{a.document.location}</span></> : <span className="muted">none registered</span>}</dd>
+                <dd>{a.document ? <>{a.document_verified && <span className="pill ok">hash verified</span>} {/* Only https locations become links; anything else is shown as plain text. */}
+                  {a.document.location.startsWith("https://") ? <a className="mono" href={a.document.location} target="_blank" rel="noopener noreferrer">{a.document.location}</a> : <span className="mono">{a.document.location}</span>}</> : <span className="muted">none registered</span>}</dd>
               </dl>
               <div className="actions">
                 {a.status === "Proposed" && account === a.party_b && (
