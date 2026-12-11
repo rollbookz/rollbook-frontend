@@ -5,6 +5,7 @@
  * once a minute.
  */
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { API_URL } from "@/lib/config";
 
 interface Ready { ready: boolean; checks: Record<string, { ok: boolean; detail: string }> }
@@ -49,6 +50,7 @@ export function SystemStatus() {
       {v && <span>contracts: repo agreement {v.repo_agreement ?? "unknown"}, price adapter {v.price_adapter ?? "unknown"}</span>}
       {ready.checks.indexer && <span>indexer {ready.checks.indexer.detail}</span>}
       {network?.keeper && <span>keeper {network.keeper.mode}</span>}
+      <Link href="/status">details</Link>
       {failing.map(([name, c]) => <span key={name} className="bad">{name}: {c.detail}</span>)}
     </div>
   );

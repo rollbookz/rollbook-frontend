@@ -6,3 +6,4 @@ export const EXPLORER_TX = "https://stellar.expert/explorer/testnet/tx/";
 
 /** How often pages that show live positions reload while visible. */
 export const REFRESH_MS = 30_000;
+export const EXPLORER_CONTRACT = "https://stellar.expert/explorer/testnet/contract/";

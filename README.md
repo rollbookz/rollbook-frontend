@@ -14,6 +14,7 @@ It reads positions, valuations and notices from [rollbook-backend](https://githu
 | `/agreements` | master agreements with their on-chain document hash; propose, sign and terminate; register the executed document (accepted only if its hash matches) |
 | `/exposure` | net exposure per agreement (GMRA 2011 para 4(c)) and per-position valuation |
 | `/notices` | margin calls, repurchase dates and defaults, each citing the governing clause |
+| `/status` | read-only: backend readiness, contract versions and roles, indexer and keeper state, and the keeper's action log |
 | 404 | same theme as the rest of the site |
 
 When you propose a repo, the form builds the trade confirmation (the exact terms as sorted-key JSON), hashes it with SHA-256, puts the hash on chain as `confirmation_hash`, and sends the same bytes to the backend, which stores them only if they hash to the on-chain value. Executed agreements are hashed in your browser and never uploaded by the propose form.
