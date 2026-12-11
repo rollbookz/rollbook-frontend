@@ -9,6 +9,7 @@ import { useWallet } from "@/components/Wallet";
 import { REFRESH_MS } from "@/lib/config";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatUnits, shortAddr, when } from "@/lib/format";
+import { sortBy, type Direction } from "@/lib/sort";
 
 export default function Desk() {
   const { account } = useWallet();
@@ -17,7 +18,27 @@ export default function Desk() {
 
   const statuses = { open: ["Active"], proposed: ["Proposed"], closed: ["Closed", "Cancelled", "Defaulted"], all: null };
   const inTab = (t: keyof typeof statuses) => repos.data?.repos.filter((r) => !statuses[t] || statuses[t].includes(r.repo.status));
-  const shown = inTab(tab);
+  // Newest first unless a column is chosen; a second click on it reverses the order.
+  const [sort, setSort] = useState<{ column: string; direction: Direction }>({ column: "id", direction: "desc" });
+  const columns: Record<string, (r: RepoView) => string | number | bigint | null> = {
+    id: (r) => r.repo.id,
+    kind: (r) => r.repo.kind,
+    status: (r) => r.repo.status,
+    cash: (r) => BigInt(r.repo.principal),
+    collateral: (r) => BigInt(r.repo.collateral_units),
+    rate: (r) => r.repo.rate_bps,
+    maturity: (r) => r.repo.maturity || null,
+    margin: (r) => r.margin_call?.deadline ?? null,
+  };
+  const rows = inTab(tab);
+  const shown = rows && sortBy(rows, columns[sort.column]!, sort.direction);
+  const th = (column: string, label: string, className?: string) => (
+    <th className={className} aria-sort={sort.column === column ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className="sort" onClick={() => setSort((s) => ({ column, direction: s.column === column && s.direction === "asc" ? "desc" : "asc" }))}>
+        {label}{sort.column === column ? (sort.direction === "asc" ? " ▲" : " ▼") : ""}
+      </button>
+    </th>
+  );
 
   return (
     <main>
@@ -33,7 +54,7 @@ export default function Desk() {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>#</th><th>Type</th><th>Status</th><th>Role</th><th className="num">Cash</th><th className="num">Collateral</th><th>Rate</th><th>Repurchase date</th><th>Margin call</th></tr>
+              <tr>{th("id", "#")}{th("kind", "Type")}{th("status", "Status")}<th>Role</th>{th("cash", "Cash", "num")}{th("collateral", "Collateral", "num")}{th("rate", "Rate")}{th("maturity", "Repurchase date")}{th("margin", "Margin call")}</tr>
             </thead>
             <tbody>
               {shown?.map(({ repo: r, margin_call, cash_asset_info: c, collateral_asset_info: k }) => (
