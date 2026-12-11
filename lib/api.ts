@@ -3,8 +3,15 @@ import { API_URL } from "./config";
 export interface AssetInfo { contract_id: string; symbol: string; name: string; decimals: number }
 
 /** What a person should read for a failed backend response. */
-export function failureMessage(status: number, body: { error?: string; retry_after_secs?: number }): string {
+export function failureMessage(
+  status: number,
+  body: { error?: string; retry_after_secs?: number; request_id?: string },
+): string {
   if (status === 429) return `Too many requests. Try again in ${body.retry_after_secs ?? "a few"} seconds.`;
+  // A server error is the backend's fault; give the id its operator can search for.
+  if (body.error === "internal_error") {
+    return `the backend hit an internal error${body.request_id ? ` (request id ${body.request_id})` : ""}`;
+  }
   return body.error ?? `the backend answered HTTP ${status}`;
 }
 

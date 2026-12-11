@@ -11,6 +11,10 @@ describe("failureMessage", () => {
     expect(failureMessage(429, { error: "rate_limited", retry_after_secs: 42 })).toBe("Too many requests. Try again in 42 seconds.");
     expect(failureMessage(429, {})).toBe("Too many requests. Try again in a few seconds.");
   });
+  it("gives the request id of an internal error so it can be traced", () => {
+    expect(failureMessage(500, { error: "internal_error", request_id: "9f2c" })).toBe("the backend hit an internal error (request id 9f2c)");
+    expect(failureMessage(500, { error: "internal_error" })).toBe("the backend hit an internal error");
+  });
   it("prefers the backend's own message, then the status", () => {
     expect(failureMessage(422, { error: "document SHA-256 abc does not match the on-chain hash" })).toBe("document SHA-256 abc does not match the on-chain hash");
     expect(failureMessage(502, {})).toBe("the backend answered HTTP 502");
