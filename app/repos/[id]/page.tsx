@@ -7,6 +7,7 @@ import { Timeline } from "@/components/Timeline";
 import { RepoNotices } from "@/components/RepoNotices";
 import { Countdown } from "@/components/Countdown";
 import { Status, StatusPill, useApi } from "@/components/ui";
+import { REFRESH_MS } from "@/lib/config";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatPrice, formatUnits, when } from "@/lib/format";
 
@@ -17,10 +18,11 @@ interface Exposure {
 
 export default function RepoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const view = useApi(() => api<RepoView>(`/repos/${id}`), [id]);
+  const view = useApi(() => api<RepoView>(`/repos/${id}`), [id], { refreshMs: REFRESH_MS });
   const live = useApi(
     async () => (view.data?.repo.status === "Active" ? api<Exposure>(`/repos/${id}/exposure`).catch((e: Error) => ({ error: e.message })) : null),
     [id, view.data?.repo.status, view.data?.repo.roll_count, view.data?.repo.collateral_units],
+    { refreshMs: REFRESH_MS },
   );
   const v = view.data;
   if (!v) return <main><div className="wrap"><Status error={view.error} loading={view.loading} /></div></main>;

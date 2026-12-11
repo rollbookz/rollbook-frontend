@@ -2,8 +2,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { EXPLORER_TX } from "@/lib/config";
 
-/** Loads data from the backend and refreshes it on demand. */
-export function useApi<T>(load: () => Promise<T>, deps: unknown[] = []) {
+/**
+ * Loads data from the backend and refreshes it on demand.
+ *
+ * With `refreshMs`, it also reloads on that interval, but only while the tab
+ * is visible, and straight away when the tab becomes visible again after
+ * being hidden. A reload never blanks the data already on screen.
+ */
+export function useApi<T>(load: () => Promise<T>, deps: unknown[] = [], options: { refreshMs?: number } = {}) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
@@ -20,6 +26,18 @@ export function useApi<T>(load: () => Promise<T>, deps: unknown[] = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   useEffect(() => { void reload(); }, [reload]);
+
+  const { refreshMs } = options;
+  useEffect(() => {
+    if (!refreshMs) return;
+    const tick = () => { if (!document.hidden) void reload(); };
+    const timer = setInterval(tick, refreshMs);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [reload, refreshMs]);
   return { data, error, loading, reload };
 }
 

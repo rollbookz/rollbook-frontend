@@ -3,6 +3,7 @@ import { Address } from "@/components/Address";
 import Link from "next/link";
 import { Status, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
+import { REFRESH_MS } from "@/lib/config";
 import { api, type AssetInfo } from "@/lib/api";
 import { formatUnits } from "@/lib/format";
 
@@ -11,7 +12,7 @@ interface Position { repo: Record<string, any>; valuation: Record<string, string
 
 export default function Exposure() {
   const { account } = useWallet();
-  const data = useApi(() => api<{ net: Net[]; positions: Position[]; unvalued: { repo_id: number; reason: string }[] }>(`/exposure${account ? `?account=${account}` : ""}`), [account]);
+  const data = useApi(() => api<{ net: Net[]; positions: Position[]; unvalued: { repo_id: number; reason: string }[] }>(`/exposure${account ? `?account=${account}` : ""}`), [account], { refreshMs: REFRESH_MS });
   const assets = useApi(() => api<{ assets: AssetInfo[] }>("/assets"));
   const dec = (id: string) => assets.data?.assets.find((a) => a.contract_id === id);
   const money = (v: string, id: string) => `${formatUnits(v, dec(id)?.decimals ?? 7)} ${dec(id)?.symbol ?? ""}`;

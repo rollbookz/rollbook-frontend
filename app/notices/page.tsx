@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HashCheck, type Notice } from "@/components/HashCheck";
 import { Status, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
+import { REFRESH_MS } from "@/lib/config";
 import { api } from "@/lib/api";
 import { NOTICE_KINDS, kindLabel } from "@/lib/notices";
 
@@ -15,7 +16,7 @@ export default function Notices() {
     if (account) q.set("account", account);
     if (kind) q.set("kind", kind);
     return api<{ notices: Notice[] }>(`/notices${q.size ? `?${q}` : ""}`);
-  }, [account, kind]);
+  }, [account, kind], { refreshMs: REFRESH_MS });
   const [open, setOpen] = useState<string>();
   return (
     <main>

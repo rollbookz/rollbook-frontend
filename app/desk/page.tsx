@@ -6,13 +6,14 @@ import { Countdown } from "@/components/Countdown";
 import { ProposeForm } from "@/components/ProposeForm";
 import { Status, StatusPill, useApi } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
+import { REFRESH_MS } from "@/lib/config";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatUnits, shortAddr, when } from "@/lib/format";
 
 export default function Desk() {
   const { account } = useWallet();
   const [tab, setTab] = useState<"open" | "proposed" | "closed" | "all">("open");
-  const repos = useApi(() => api<{ repos: RepoView[] }>(`/repos${account ? `?account=${account}` : ""}`), [account]);
+  const repos = useApi(() => api<{ repos: RepoView[] }>(`/repos${account ? `?account=${account}` : ""}`), [account], { refreshMs: REFRESH_MS });
 
   const statuses = { open: ["Active"], proposed: ["Proposed"], closed: ["Closed", "Cancelled", "Defaulted"], all: null };
   const inTab = (t: keyof typeof statuses) => repos.data?.repos.filter((r) => !statuses[t] || statuses[t].includes(r.repo.status));
