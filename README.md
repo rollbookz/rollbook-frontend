@@ -9,7 +9,7 @@ It reads positions, valuations and notices from [rollbook-backend](https://githu
 | Page | |
 | --- | --- |
 | `/` | what Rollbook is |
-| `/desk` | blotter of positions (filtered to your account once connected) and the propose-repo form |
+| `/desk` | blotter of positions (filtered to your account once connected) with totals, search (`#12`, `rolling`, an address, an asset symbol), sortable columns and the propose-repo form. Each repo page has copy buttons for the parties and the confirmation hash |
 | `/repos/:id` | one position: live repurchase price, collateral value, exposure, margin call, substitution, terms, close-out; and every action your account can take (accept, cancel, repurchase, post margin, withdraw excess, request or approve substitution, demand termination, stop rolling, declare default, claim surplus) |
 | `/agreements` | master agreements with their on-chain document hash; propose, sign and terminate; register the executed document (accepted only if its hash matches) |
 | `/exposure` | net exposure per agreement (GMRA 2011 para 4(c)) and per-position valuation |
