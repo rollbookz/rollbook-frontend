@@ -10,6 +10,7 @@ import { REFRESH_MS } from "@/lib/config";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatUnits, shortAddr, when } from "@/lib/format";
 import { filterRows } from "@/lib/filter";
+import { summarize } from "@/lib/summary";
 import { sortBy, type Direction } from "@/lib/sort";
 
 export default function Desk() {
@@ -49,6 +50,19 @@ export default function Desk() {
       <div className="wrap">
         <h1>Desk</h1>
         <p className="muted">{account ? `Positions for ${shortAddr(account)}` : "All positions. Connect Freighter to see yours and to trade."}</p>
+        {repos.data && (() => {
+          // Totals cover the whole book (or the connected account's), not the search.
+          const t = summarize(repos.data.repos);
+          return (
+            <div className="grid cols3" style={{ margin: "0.8rem 0" }}>
+              <div className="card"><div className="label">Open positions</div><div className="stat">{t.open}</div></div>
+              <div className="card"><div className="label">Margin calls outstanding</div><div className="stat" style={{ color: t.marginCalls ? "var(--bad)" : undefined }}>{t.marginCalls}</div></div>
+              <div className="card"><div className="label">Cash outstanding</div>
+                {t.outstanding.length === 0 ? <div className="stat">—</div> : t.outstanding.map((o) => <div key={o.symbol} className="stat">{formatUnits(o.amount, o.decimals, 2)} {o.symbol}</div>)}
+              </div>
+            </div>
+          );
+        })()}
         <div className="tabs">
           {(["open", "proposed", "closed", "all"] as const).map((t) => (
             <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}{repos.data && <span className="muted"> {inTab(t)!.length}</span>}</button>

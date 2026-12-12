@@ -1,5 +1,5 @@
 "use client";
-import { Address } from "@/components/Address";
+import { Address, CopyText } from "@/components/Address";
 import { use } from "react";
 import { ExposureChart } from "@/components/ExposureChart";
 import { RepoActions } from "@/components/RepoActions";
@@ -65,8 +65,8 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
         <h2 style={{ marginTop: "2rem" }}>Terms</h2>
         <div className="card">
           <dl className="kv">
-            <dt>Seller</dt><dd className="mono">{r.seller}</dd>
-            <dt>Buyer</dt><dd className="mono">{r.buyer}</dd>
+            <dt>Seller</dt><dd className="mono">{r.seller} <CopyText text={r.seller}>copy</CopyText></dd>
+            <dt>Buyer</dt><dd className="mono">{r.buyer} <CopyText text={r.buyer}>copy</CopyText></dd>
             <dt>Rate</dt><dd>{bps(r.rate_bps)} {r.day_count}</dd>
             <dt>Margin</dt><dd>{r.margin_method === "Haircut" ? `haircut ${bps(r.margin_bps)}` : `margin ratio ${bps(r.margin_bps)}`}</dd>
             <dt>Minimum transfer</dt><dd>{cash(r.min_transfer)}</dd>
@@ -74,7 +74,7 @@ export default function RepoPage({ params }: { params: Promise<{ id: string }> }
             <dt>Opened</dt><dd>{when(r.opened_at)}</dd>
             <dt>Repurchase date</dt><dd>{r.maturity ? when(r.maturity) : r.kind === "Open" ? "open (terminable on demand)" : "—"}</dd>
             {r.kind === "Rolling" && (<><dt>Rolls</dt><dd>{r.roll_count}{r.max_rolls ? ` of ${r.max_rolls}` : ""}{r.rolling_stopped ? " (stopped)" : ""}</dd></>)}
-            <dt>Confirmation SHA-256</dt><dd className="mono">{r.confirmation_hash} {v.confirmation ? <span className="pill ok">verified copy stored</span> : <span className="pill warn">no copy stored</span>}</dd>
+            <dt>Confirmation SHA-256</dt><dd className="mono">{r.confirmation_hash} <CopyText text={r.confirmation_hash}>copy</CopyText> {v.confirmation ? <span className="pill ok">verified copy stored</span> : <span className="pill warn">no copy stored</span>}</dd>
           </dl>
         </div>
 
