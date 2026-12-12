@@ -9,6 +9,7 @@ import { useWallet } from "@/components/Wallet";
 import { REFRESH_MS } from "@/lib/config";
 import { api, type RepoView } from "@/lib/api";
 import { bps, formatUnits, shortAddr, when } from "@/lib/format";
+import { filterRows } from "@/lib/filter";
 import { sortBy, type Direction } from "@/lib/sort";
 
 export default function Desk() {
@@ -17,7 +18,10 @@ export default function Desk() {
   const repos = useApi(() => api<{ repos: RepoView[] }>(`/repos${account ? `?account=${account}` : ""}`), [account], { refreshMs: REFRESH_MS });
 
   const statuses = { open: ["Active"], proposed: ["Proposed"], closed: ["Closed", "Cancelled", "Defaulted"], all: null };
-  const inTab = (t: keyof typeof statuses) => repos.data?.repos.filter((r) => !statuses[t] || statuses[t].includes(r.repo.status));
+  // The search box narrows every tab, so the tab counts stay honest.
+  const [query, setQuery] = useState("");
+  const matching = repos.data && filterRows(repos.data.repos, query);
+  const inTab = (t: keyof typeof statuses) => matching?.filter((r) => !statuses[t] || statuses[t].includes(r.repo.status));
   // Newest first unless a column is chosen; a second click on it reverses the order.
   const [sort, setSort] = useState<{ column: string; direction: Direction }>({ column: "id", direction: "desc" });
   const columns: Record<string, (r: RepoView) => string | number | bigint | null> = {
@@ -50,6 +54,9 @@ export default function Desk() {
             <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t[0]!.toUpperCase() + t.slice(1)}{repos.data && <span className="muted"> {inTab(t)!.length}</span>}</button>
           ))}
         </div>
+        <div className="row" style={{ marginBottom: "0.8rem" }}>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: #12, rolling, an address, USDC" aria-label="Search positions" style={{ width: "100%", maxWidth: "26rem" }} />
+        </div>
         <Status error={repos.error} loading={repos.loading && !repos.data} />
         <div className="table-wrap">
           <table>
@@ -70,7 +77,7 @@ export default function Desk() {
                   <td>{margin_call ? <span className="pill bad" title={`due ${when(margin_call.deadline)}`}><Countdown deadline={margin_call.deadline} /></span> : <span className="muted">none</span>}</td>
                 </tr>
               ))}
-              {shown?.length === 0 && <tr><td colSpan={9} className="muted">Nothing in this view.</td></tr>}
+              {shown?.length === 0 && <tr><td colSpan={9} className="muted">{query.trim() ? "No position matches this search." : "Nothing in this view."}</td></tr>}
             </tbody>
           </table>
         </div>
